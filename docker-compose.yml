@@ -5,7 +5,7 @@
 #   SSH_HOST          IP du LXC Glance                                (obligatoire)
 #   SSH_PORT          port SSH du LXC                                 (défaut 22)
 #   SSH_USER          utilisateur SSH                                 (obligatoire)
-#   GLANCE_CONFIG_DIR dossier de glance.yml sur le LXC, ex. /opt/glance/config (obligatoire)
+#   GLANCE_CONFIG_DIR dossier de glance.yml sur le LXC, ex. /opt/glance_data (obligatoire)
 #   SSH_PRIVATE_KEY   contenu de la clé privée (tout le bloc, sans passphrase) (obligatoire)
 #   GLANCE_ASSETS_DIR dossier des images sur le LXC (défaut : <GLANCE_CONFIG_DIR>/assets). Optionnel.
 #   ASSETS_URL        préfixe des images côté Glance (défaut /assets). Optionnel.
