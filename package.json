@@ -5,9 +5,12 @@
   "type": "module",
   "scripts": {
     "start": "node --env-file-if-exists=.env server/main.js",
-    "dev": "npm run build && GLANCE_LOCAL_DIR=./sample node --watch server/main.js",
-    "build": "esbuild client/editor.js --bundle --minify --format=esm --outfile=public/editor.bundle.js",
-    "test": "node --test"
+    "dev": "trap 'kill 0' INT TERM EXIT; npm run dev:api & npm run dev:web",
+    "dev:api": "GLANCE_LOCAL_DIR=./sample node --watch server/main.js",
+    "dev:web": "vite --config web/vite.config.ts",
+    "build": "vite build --config web/vite.config.ts",
+    "typecheck": "tsc -p web",
+    "test": "node --test test/*.test.js"
   },
   "dependencies": {
     "yaml": "^2.8.1"
@@ -22,6 +25,20 @@
     "@codemirror/state": "^6.7.6",
     "@codemirror/view": "^6.43.15",
     "@lezer/highlight": "^1.2.5",
-    "esbuild": "^0.28.2"
+    "@tailwindcss/vite": "^4.3.5",
+    "@tanstack/react-query": "^5.108.7",
+    "@types/node": "^26.6.12",
+    "@types/react": "^19.3.3",
+    "@types/react-dom": "^19.3.0",
+    "@vitejs/plugin-react": "^6.3.1",
+    "lucide-react": "^1.91.0",
+    "react": "^19.3.1",
+    "react-dom": "^19.3.1",
+    "react-router": "^8.5.4",
+    "sonner": "^2.0.8",
+    "tailwindcss": "^4.3.5",
+    "typescript": "^7.0.2",
+    "vibe-design": "https://github.com/AymericLeFeyer/vibe-design/releases/download/v1.5.2/vibe-design-1.5.2.tgz",
+    "vite": "^8.4.2"
   }
 }

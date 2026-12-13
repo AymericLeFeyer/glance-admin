@@ -5,11 +5,19 @@ import { fileURLToPath } from "node:url";
 import { timingSafeEqual } from "node:crypto";
 import { ASSET_TYPES, checkAsset, checkName, hash, httpError, storageFromEnv } from "./storage.js";
 import { addMonitor, deleteMonitor, listMonitors, parseDoc, updateMonitor, validate } from "./monitors.js";
+import { buildOverview } from "./overview.js";
+import { createChecker } from "./checks.js";
 
-const PUBLIC = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "public");
-const TYPES = { ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png" };
+// Interface construite par Vite (npm run build)
+const DIST = path.join(path.dirname(fileURLToPath(import.meta.url)), "..", "dist");
+const TYPES = {
+  ".html": "text/html; charset=utf-8", ".js": "text/javascript", ".css": "text/css", ".svg": "image/svg+xml", ".png": "image/png",
+  ".ico": "image/x-icon", ".woff2": "font/woff2", ".woff": "font/woff", ".json": "application/json", ".webmanifest": "application/manifest+json",
+};
+// Servis sans mot de passe : le tableau de bord Glance affiche le logo de l'admin dans ses monitors.
+const OPEN = new Set(["/favicon.svg", "/logo.svg", "/favicon.png", "/apple-touch-icon.png"]);
 
-export function createApp(storage, { password, assetsUrl = "/assets" } = {}) {
+export function createApp(storage, { password, assetsUrl = "/assets", staticDir = DIST, checker = createChecker({ assetsUrl }) } = {}) {
   const json = (res, status, body) => {
     res.writeHead(status, { "content-type": "application/json" });
     res.end(JSON.stringify(body));
@@ -48,9 +56,74 @@ export function createApp(storage, { password, assetsUrl = "/assets" } = {}) {
     return a.length === b.length && timingSafeEqual(a, b);
   };
 
+  async function allMonitors() {
+    const out = [];
+    for (const file of await storage.list()) {
+      let text;
+      try {
+        text = await storage.read(file);
+        const widgets = listMonitors(text);
+        if (widgets.length) out.push({ file, hash: hash(text), widgets });
+      } catch (e) {
+        if (e.status === 502) throw e; // SSH KO : inutile de continuer
+        // fichier non parsable : visible dans l'éditeur YAML, ignoré ici
+      }
+    }
+    return out;
+  }
+
+  // Fichiers de l'interface ; toute autre adresse sans extension renvoie index.html (routes de l'appli)
+  async function serveStatic(req, res, url) {
+    let file = url.pathname === "/" ? "index.html" : decodeURIComponent(url.pathname.slice(1));
+    if (!path.extname(file)) file = "index.html";
+    if (file.includes("..") || file.includes("\0") || !TYPES[path.extname(file)]) throw httpError(404, "Not found");
+    const data = await readFile(path.join(staticDir, file)).catch(() => {
+      throw httpError(404, file === "index.html" ? "Interface non construite : lance « npm run build »" : "Not found");
+    });
+    const immutable = file.startsWith("assets/");
+    res.writeHead(200, {
+      "content-type": TYPES[path.extname(file)],
+      "cache-control": immutable ? "public, max-age=31536000, immutable" : OPEN.has(url.pathname) ? "public, max-age=3600" : "no-cache",
+    });
+    res.end(data);
+  }
+
   async function api(req, res, url) {
     const m = req.method;
     if (m === "GET" && url.pathname === "/api/info") return json(res, 200, { storage: storage.label, assetsUrl });
+
+    // État du stockage (connexion SSH ou dossier local) : temps de réponse d'un listage
+    if (m === "GET" && url.pathname === "/api/storage") {
+      const t0 = performance.now();
+      const kind = storage.label.split(":")[0];
+      try {
+        const files = await storage.list();
+        return json(res, 200, { label: storage.label, kind, ok: true, ms: Math.round(performance.now() - t0), files: files.length, at: Date.now(), error: null });
+      } catch (e) {
+        return json(res, 200, { label: storage.label, kind, ok: false, ms: Math.round(performance.now() - t0), files: 0, at: Date.now(), error: e.message });
+      }
+    }
+
+    // Vue d'ensemble (lecture seule) : pages, colonnes, widgets, santé des fichiers, banque d'images
+    if (m === "GET" && url.pathname === "/api/overview") {
+      const t0 = performance.now();
+      const names = await storage.list();
+      const texts = await (storage.readMany ? storage.readMany(names) : Promise.all(names.map((n) => storage.read(n).catch(() => null))).then((v) => Object.fromEntries(names.map((n, i) => [n, v[i]]))));
+      const ms = Math.round(performance.now() - t0);
+      // images de la banque, et si un fichier de config y fait référence (« /assets/nom »)
+      const all = Object.values(texts).filter(Boolean);
+      const assets = storage.assets
+        ? (await storage.assets.list().catch(() => null))?.map((f) => ({ ...f, used: all.some((t) => t.includes(`${assetsUrl}/${f.name}`)) })) ?? null
+        : null;
+      return json(res, 200, { ...buildOverview(texts), readMs: ms, assets, assetsUrl, at: Date.now() });
+    }
+
+    // État des sites des monitors (vérifiés côté serveur, en lecture seule ; cache d'une minute, ?refresh=1 pour forcer)
+    if (m === "GET" && url.pathname === "/api/status") {
+      const r = await checker.check(async () => ({ monitors: await allMonitors(), assets: storage.assets ? (await storage.assets.list().catch(() => null))?.map((f) => f.name) ?? null : null }),
+        { force: url.searchParams.has("refresh") });
+      return json(res, 200, r);
+    }
     if (m === "GET" && url.pathname === "/api/files") return json(res, 200, await storage.list());
 
     if (url.pathname === "/api/file") {
@@ -115,21 +188,7 @@ export function createApp(storage, { password, assetsUrl = "/assets" } = {}) {
     }
 
     // Monitors de tous les fichiers (hors fichiers sans widget monitor)
-    if (m === "GET" && url.pathname === "/api/monitors") {
-      const out = [];
-      for (const file of await storage.list()) {
-        let text;
-        try {
-          text = await storage.read(file);
-          const widgets = listMonitors(text);
-          if (widgets.length) out.push({ file, hash: hash(text), widgets });
-        } catch (e) {
-          if (e.status === 502) throw e; // SSH KO : inutile de continuer
-          // fichier non parsable : visible dans l'éditeur YAML, ignoré ici
-        }
-      }
-      return json(res, 200, out);
-    }
+    if (m === "GET" && url.pathname === "/api/monitors") return json(res, 200, await allMonitors());
     if (m === "PUT" && url.pathname === "/api/monitors") {
       const { file, path: p, sites, title, hash: prev } = await body(req);
       checkName(file);
@@ -168,19 +227,15 @@ export function createApp(storage, { password, assetsUrl = "/assets" } = {}) {
 
   return async (req, res) => {
     try {
+      const url = new URL(req.url, "http://x");
+      if (req.method === "GET" && OPEN.has(url.pathname)) return await serveStatic(req, res, url);
       if (!authorized(req)) {
         res.writeHead(401, { "www-authenticate": 'Basic realm="glance-admin"' });
         return res.end();
       }
-      const url = new URL(req.url, "http://x");
       if (url.pathname.startsWith("/api/")) return await api(req, res, url);
-      const file = url.pathname === "/" ? "index.html" : url.pathname.slice(1);
-      if (file.includes("..") || !TYPES[path.extname(file)]) throw httpError(404, "Not found");
-      const data = await readFile(path.join(PUBLIC, file)).catch(() => {
-        throw httpError(404, "Not found");
-      });
-      res.writeHead(200, { "content-type": TYPES[path.extname(file)] });
-      res.end(data);
+      if (req.method !== "GET" && req.method !== "HEAD") throw httpError(405, "Méthode non permise");
+      return await serveStatic(req, res, url);
     } catch (e) {
       json(res, e.status ?? 500, { error: e.message });
     }

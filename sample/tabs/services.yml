@@ -1,0 +1,43 @@
+- name: Services
+  columns:
+    - size: full
+      widgets:
+        - type: monitor
+          title: Applications
+          cache: 1m
+          sites:
+            - title: Immich
+              url: https://immich.app
+              icon: sh:immich
+            - title: Gitea
+              url: https://about.gitea.com
+              icon: di:gitea
+            - title: Vaultwarden
+              url: https://github.com/dani-garcia/vaultwarden
+              icon: di:vaultwarden
+            - title: Uptime Kuma
+              url: https://uptime.kuma.pet
+              icon: di:uptime-kuma
+            - title: Wiki
+              url: https://www.wikipedia.org
+              icon: si:wikipedia
+        - type: monitor
+          title: Outils
+          cache: 1m
+          sites:
+            - title: Portainer
+              url: https://www.portainer.io
+              icon: di:portainer
+            - title: Grafana
+              url: https://grafana.com
+              icon: di:grafana
+            - title: Notes
+              url: https://notes.home.arpa
+    - size: small
+      widgets:
+        - type: bookmarks
+          groups:
+            - title: Docs
+              links:
+                - title: Glance
+                  url: https://github.com/glanceapp/glance

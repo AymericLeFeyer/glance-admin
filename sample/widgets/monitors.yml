@@ -1,0 +1,37 @@
+# Services de la maison
+- type: monitor
+  cache: 1m
+  title: Maison connectée
+  sites:
+    - title: Home Assistant
+      url: https://www.home-assistant.io
+      icon: di:home-assistant
+    - title: Zigbee2MQTT
+      url: https://www.zigbee2mqtt.io
+      icon: di:zigbee2mqtt
+    - title: Frigate
+      url: https://frigate.video
+      icon: di:frigate
+    - title: Mealie
+      url: https://mealie.io
+      icon: di:mealie
+    - title: Tableau e-ink
+      url: http://eink.home.arpa:4567
+    - title: Thermostat
+      url: https://github.com
+      icon: /assets/thermostat.svg
+
+- type: monitor
+  cache: 1m
+  title: Réseau
+  sites:
+    - title: Pi-hole
+      url: https://pi-hole.net
+      icon: di:pi-hole
+    - title: Routeur
+      url: https://openwrt.org
+      icon: di:openwrt
+      check-url: https://openwrt.org/start
+    - title: Speedtest
+      url: https://www.speedtest.net
+      icon: di:icone-inexistante

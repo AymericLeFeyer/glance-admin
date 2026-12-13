@@ -1,0 +1,28 @@
+- name: Accueil
+  columns:
+    - size: small
+      widgets:
+        $include: ../widgets/clock.yml
+        $include: ../widgets/meteo.yml
+    - size: full
+      widgets:
+        $include: ../widgets/monitors.yml
+    - size: small
+      widgets:
+        - type: calendar
+          first-day-of-week: monday
+        - type: monitor
+          title: Matériel
+          cache: 1m
+          sites:
+            - title: Proxmox
+              url: https://www.proxmox.com
+              icon: di:proxmox
+              allow-insecure: true
+            - title: NAS
+              url: http://nas.home.arpa:5000
+              icon: di:synology
+              alt-status-codes: [401, 403]
+            - title: Imprimante 3D
+              url: http://octoprint.home.arpa
+              icon: di:octoprint

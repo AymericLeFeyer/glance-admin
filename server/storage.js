@@ -2,7 +2,7 @@
 // soit un dossier distant via le binaire `ssh` (même chose que « éditer en
 // SSH à la main », mais depuis l'interface).
 import { spawn } from "node:child_process";
-import { createHash } from "node:crypto";
+import { createHash, randomBytes } from "node:crypto";
 import { mkdir, readFile, readdir, writeFile, copyFile, stat, rm } from "node:fs/promises";
 import path from "node:path";
 
@@ -71,6 +71,12 @@ export function localStorage(dir, assetsDir = path.join(dir, "assets")) {
       return out.sort();
     },
     read: (name) => readFile(abs(name), "utf8"),
+    // { nom: contenu | null } (null : fichier illisible ou absent)
+    async readMany(names) {
+      const out = {};
+      await Promise.all(names.map(async (n) => (out[n] = await readFile(abs(n), "utf8").catch(() => null))));
+      return out;
+    },
     async write(name, content) {
       const f = abs(name);
       await copyFile(f, `${f}.bak`).catch(() => {});
@@ -140,6 +146,23 @@ export function sshStorage({ host, port = 22, user, dir, keyPath, knownHosts, as
       return out.split("\n").filter(Boolean).sort();
     },
     read: (name) => sh(`cat ${sq(abs(name))}`),
+    // Tous les fichiers en une seule connexion : chaque contenu est précédé d'une ligne « <marqueur> <nom> »
+    // (marqueur aléatoire, propre à l'appel) ; un fichier illisible est suivi d'une ligne « <marqueur>! ».
+    async readMany(names) {
+      if (!names.length) return {};
+      const m = `--glance-admin-${randomBytes(8).toString("hex")}`;
+      const script = names.map((n) => `printf '\\n%s %s\\n' ${sq(m)} ${sq(n)}; cat ${sq(abs(n))} 2>/dev/null || printf '\\n%s!' ${sq(m)}`).join("; ");
+      const raw = await sh(`${script}; true`);
+      const out = Object.fromEntries(names.map((n) => [n, null]));
+      const parts = raw.split(`\n${m} `).slice(1);
+      for (const part of parts) {
+        const nl = part.indexOf("\n");
+        const name = part.slice(0, nl);
+        const body = part.slice(nl + 1);
+        if (name in out) out[name] = body.endsWith(`\n${m}!`) ? null : body;
+      }
+      return out;
+    },
     // Écriture en place (même inode) : un bind mount d'un fichier unique reste valide,
     // et Glance recharge tout seul à la modification.
     write: (name, content) =>

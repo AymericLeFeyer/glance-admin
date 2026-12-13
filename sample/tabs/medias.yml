@@ -1,0 +1,32 @@
+- name: Médias
+  columns:
+    - size: small
+      widgets:
+        - type: custom-api
+          title: En cours de lecture
+          url: https://example.com/api
+          template: "{{ .JSON.String \"title\" }}"
+    - size: full
+      widgets:
+        - type: monitor
+          title: Serveur multimédia
+          cache: 1m
+          sites:
+            - title: Jellyfin
+              url: https://jellyfin.org
+              icon: di:jellyfin
+            - title: Plex
+              url: https://www.plex.tv
+              icon: di:plex
+            - title: Radarr
+              url: https://radarr.video
+              icon: di:radarr
+            - title: Sonarr
+              url: https://sonarr.tv
+              icon: di:sonarr
+            - title: Torrents
+              url: http://torrents.home.arpa:8080
+              icon: di:qbittorrent
+        - type: videos
+          channels:
+            - UCXuqSBlHAE6Xw-yeJA0Tunw

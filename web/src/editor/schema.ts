@@ -1,7 +1,7 @@
 // Connaissance minimale de la config Glance pour l'autocomplétion.
 // Volontairement tolérante : ça suggère, ça n'interdit rien.
 
-export const WIDGET_TYPES = {
+export const WIDGET_TYPES: Record<string, string> = {
   bookmarks: "Groupes de liens",
   calendar: "Calendrier",
   "change-detection": "Suivi de changements de pages",
@@ -38,7 +38,7 @@ export const SITE_KEYS = [
   "allow-insecure", "same-tab", "alt-status-codes", "basic-auth", "hide-url",
 ];
 
-export const WIDGET_KEYS = {
+export const WIDGET_KEYS: Record<string, string[]> = {
   monitor: ["sites", "style", "show-failing-only"],
   clock: ["hour-format", "timezones"],
   weather: ["location", "units", "hour-format", "hide-location", "forecast-mode"],
@@ -75,7 +75,7 @@ export const BRANDING_KEYS = ["hide-footer", "custom-footer", "logo-text", "logo
 export const PAGE_KEYS = ["name", "slug", "width", "columns", "head-widgets", "center-vertically", "hide-desktop-navigation", "show-mobile-header", "desktop-navigation-width"];
 export const COLUMN_KEYS = ["size", "widgets"];
 
-export const VALUES = {
+export const VALUES: Record<string, string[]> = {
   "hour-format": ["12h", "24h"],
   style: ["compact", "vertical-list", "detailed-list", "horizontal-cards", "horizontal-cards-2", "grid-cards", "grid"],
   units: ["metric", "imperial"],
@@ -95,7 +95,7 @@ export const VALUES = {
   timeout: ["3s", "5s", "10s"],
 };
 
-export const KEY_DOCS = {
+export const KEY_DOCS: Record<string, string> = {
   "check-url": "URL réellement testée (si différente de url)",
   "alt-status-codes": "Codes HTTP supplémentaires considérés comme OK, ex. [401, 403]",
   "allow-insecure": "Accepter un certificat TLS invalide",

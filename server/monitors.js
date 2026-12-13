@@ -10,8 +10,13 @@ export const SITE_KEYS = [
 ];
 const BOOL_KEYS = new Set(["allow-insecure", "same-tab", "hide-url"]);
 
+// Glance remplace les lignes `$include: …` avant de lire le YAML : plusieurs `$include` dans une même map
+// (ex. `widgets:` suivi de deux `$include: …`) sont donc valides, seules les autres clés en double sont refusées.
+const plainKey = (n) => (isScalar(n) ? n.value : n);
+export const uniqueKeys = (a, b) => plainKey(a) === plainKey(b) && plainKey(a) !== "$include";
+
 export function parseDoc(text) {
-  const doc = YAML.parseDocument(text, { keepSourceTokens: false });
+  const doc = YAML.parseDocument(text, { keepSourceTokens: false, uniqueKeys });
   if (doc.errors.length) throw httpError(400, `YAML invalide : ${doc.errors[0].message}`);
   return doc;
 }
@@ -144,7 +149,7 @@ const WIDGET_TYPES = new Set([
 
 // Marqueurs pour l'éditeur : { from, to, severity: error|warning|info, message } (offsets de caractères).
 export function validate(text) {
-  const doc = YAML.parseDocument(text, { prettyErrors: false });
+  const doc = YAML.parseDocument(text, { prettyErrors: false, uniqueKeys });
   const out = [];
   for (const [list, severity] of [[doc.errors, "error"], [doc.warnings, "warning"]]) {
     for (const e of list) out.push({ from: e.pos[0], to: Math.max(e.pos[1], e.pos[0] + 1), severity, message: e.message.split("\n")[0] });

@@ -1,0 +1,71 @@
+@import 'tailwindcss';
+@import 'vibe-design/theme.css';
+
+/*
+  Glance Admin ne définit que ses couleurs de données (une famille = une couleur) et celles de l'éditeur YAML ;
+  tout le reste vient de Vibe Design. Les sites et la disponibilité prennent le cyan du thème (--hud).
+*/
+:root {
+  --c-icon: #a48cff;   /* icônes */
+  --c-yaml: #ef6fa9;   /* fichiers de config */
+  --c-speed: #f0782f;  /* temps de réponse */
+  --c-widget: #6f8ba0; /* widgets sans monitor, sur la carte */
+
+  /* éditeur YAML (CodeMirror) */
+  --ed-bg: #04070b;
+  --ed-fg: var(--text);
+  --ed-active: color-mix(in srgb, var(--hud) 6%, transparent);
+  --ed-selection: color-mix(in srgb, var(--hud) 26%, transparent);
+  --syn-key: var(--hud);
+  --syn-string: #8bd49c;
+  --syn-number: #f0a661;
+  --syn-keyword: #c79bff;
+  --syn-comment: var(--faint);
+  --syn-punct: var(--muted);
+}
+:root[data-theme='light'] {
+  --c-icon: #6d4fd8;
+  --c-yaml: #c43c7c;
+  --c-speed: #d65c12;
+  --c-widget: #8197a8;
+
+  --ed-bg: #ffffff;
+  --ed-active: color-mix(in srgb, var(--hud) 6%, transparent);
+  --ed-selection: color-mix(in srgb, var(--hud) 20%, transparent);
+  --syn-string: #17803d;
+  --syn-number: #b4540a;
+  --syn-keyword: #7c3aed;
+}
+@theme inline {
+  --color-c-icon: var(--c-icon);
+  --color-c-yaml: var(--c-yaml);
+  --color-c-speed: var(--c-speed);
+}
+
+/* icônes monochromes (si:, mdi:) : éclaircies sur fond sombre, comme Glance */
+.ico-mono { filter: invert(0.88); }
+:root[data-theme='light'] .ico-mono { filter: none; }
+
+/* damier derrière les images (transparence) */
+.checker { background: repeating-conic-gradient(var(--line-soft) 0 25%, transparent 0 50%) 0 0 / 14px 14px; }
+
+/* glisser-déposer des sites */
+.drop-before { box-shadow: inset 0 2px 0 var(--hud); }
+.drop-after { box-shadow: inset 0 -2px 0 var(--hud); }
+
+/* fenêtres modales (<dialog>) au style HUD */
+dialog.hud-dialog { margin: auto; padding: 0; border: 0; background: transparent; color: var(--text); max-width: calc(100vw - 24px); overflow: visible; }
+dialog.hud-dialog::backdrop { background: rgb(0 0 0 / 0.5); backdrop-filter: blur(3px); }
+
+/* carte du tableau de bord (scan) : l'œil qui parcourt les écrans */
+.glance-eye { animation: glance-eye 9s ease-in-out infinite; }
+@keyframes glance-eye {
+  0%, 100% { transform: translate(0, 0); }
+  18% { transform: translate(-7px, -2.5px); }
+  40% { transform: translate(7px, -2.5px); }
+  62% { transform: translate(6px, 3px); }
+  84% { transform: translate(-6px, 3px); }
+}
+.blink { animation: blink 2.4s ease-in-out infinite; }
+@keyframes blink { 0%, 100% { opacity: 1; } 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .glance-eye, .blink { animation: none; } }

@@ -1,24 +1,16 @@
+# Jeu d'exemple pour le développement (npm run dev) : config Glance anonymisée.
 theme:
   background-color: 240 13 14
+  primary-color: 199 89 69
+
+server:
+  assets-path: /app/assets
+
+branding:
+  logo-text: "glance@maison"
 
 pages:
-  - name: Homelab
-    columns:
-      - size: small
-        widgets:
-          - $include: widgets/clock.yml
-      - size: full
-        widgets:
-          # Services principaux
-          - type: monitor
-            cache: 1m
-            title: Services
-            sites:
-              - title: Jellyfin
-                url: https://jellyfin.local
-                icon: si:jellyfin # logo
-                allow-insecure: true
-              - title: Dockhand
-                url: http://192.168.68.87:3000
-                icon: si:docker
-                alt-status-codes: [401, 403]
+  - $include: tabs/accueil.yml
+  - $include: tabs/services.yml
+  - $include: tabs/medias.yml
+  - $include: tabs/veille.yml

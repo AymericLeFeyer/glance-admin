@@ -1,0 +1,21 @@
+- name: Veille
+  columns:
+    - size: full
+      widgets:
+        - type: rss
+          title: Blogs
+          feeds:
+            - url: https://selfh.st/rss/
+        - type: group
+          widgets:
+            - type: reddit
+              subreddit: homelab
+            - type: reddit
+              subreddit: selfhosted
+            - type: hacker-news
+    - size: small
+      widgets:
+        - type: markets
+          markets:
+            - symbol: BTC-USD
+              name: Bitcoin
