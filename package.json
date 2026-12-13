@@ -38,7 +38,7 @@
     "sonner": "^2.0.8",
     "tailwindcss": "^4.3.5",
     "typescript": "^7.0.2",
-    "vibe-design": "https://github.com/AymericLeFeyer/vibe-design/releases/download/v1.5.2/vibe-design-1.5.2.tgz",
+    "vibe-design": "https://github.com/AymericLeFeyer/vibe-design/releases/download/v1.6.0/vibe-design-1.6.0.tgz",
     "vite": "^8.4.2"
   }
 }
